@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MoneyManager.Pages.LoginPage"
+             Title="Login">
+    <Grid Padding="24" RowDefinitions="*,Auto">
+        <!-- App name centered in the available area -->
+        <Label
+            Text="Money Manager"
+            FontSize="28"
+            FontAttributes="Bold"
+            HorizontalOptions="Center"
+            VerticalOptions="Center"
+            Grid.Row="0" />
+
+        <!-- Form area sits below the centered app name -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="16">
+                <Label Text="Sign in" FontSize="20" HorizontalOptions="Center" />
+
+                <Entry Placeholder="Mobile number"
+                       Keyboard="Telephone"
+                       Text="{Binding MobileNumber}"
+                       ClearButtonVisibility="WhileEditing" />
+
+                <Entry Placeholder="Password"
+                       IsPassword="True"
+                       Text="{Binding Password}"
+                       ClearButtonVisibility="WhileEditing" />
+
+                <!-- Buttons: Submit and Cancel -->
+                <HorizontalStackLayout Spacing="12">
+                    <Button
+                        Text="Submit"
+                        Command="{Binding SubmitCommand}"
+                        HorizontalOptions="FillAndExpand" />
+
+                    <Button
+                        Text="Cancel"
+                        Command="{Binding CancelCommand}"
+                        HorizontalOptions="FillAndExpand"
+                        BackgroundColor="Transparent"
+                        TextColor="Gray" />
+                </HorizontalStackLayout>
+
+                <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
+
+                <Label Text="{Binding ErrorMessage}"
+                       TextColor="Red"
+                       LineBreakMode="WordWrap" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>
