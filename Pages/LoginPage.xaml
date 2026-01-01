@@ -18,9 +18,9 @@
             <VerticalStackLayout Spacing="16">
                 <Label Text="Sign in" FontSize="20" HorizontalOptions="Center" />
 
-                <Entry Placeholder="Mobile number"
-                       Keyboard="Telephone"
-                       Text="{Binding MobileNumber}"
+                <Entry Placeholder="Email"
+                       Keyboard="Email"
+                       Text="{Binding Email}"
                        ClearButtonVisibility="WhileEditing" />
 
                 <Entry Placeholder="Password"
@@ -32,16 +32,21 @@
                 <HorizontalStackLayout Spacing="12">
                     <Button
                         Text="Submit"
-                        Command="{Binding SubmitCommand}"
+                        Command="{Binding LoginCommand}"
                         HorizontalOptions="FillAndExpand" />
 
                     <Button
                         Text="Cancel"
-                        Command="{Binding CancelCommand}"
+                        Clicked="OnCancelClicked"
                         HorizontalOptions="FillAndExpand"
                         BackgroundColor="Transparent"
                         TextColor="Gray" />
                 </HorizontalStackLayout>
+
+                <Button Text="Create account"
+                        Clicked="OnCreateAccountClicked"
+                        BackgroundColor="Transparent"
+                        TextColor="Blue" />
 
                 <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
 

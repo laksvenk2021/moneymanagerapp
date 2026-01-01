@@ -1,34 +1,35 @@
+using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using MoneyManager.Models;
+using MoneyManager.Services;
 using Microsoft.Maui.Controls;
-using System.Collections.Generic;
 
 namespace MoneyManager.ViewModels
 {
     public class LoginViewModel : INotifyPropertyChanged
     {
-        string _mobileNumber = string.Empty;
+        string _email = string.Empty;
         string _password = string.Empty;
         bool _isBusy;
         string _errorMessage = string.Empty;
 
-        readonly Command _submitCommand;
-        readonly Command _cancelCommand;
+        readonly Command _loginCommand;
 
         public LoginViewModel()
         {
-            _submitCommand = new Command(async () => await ExecuteLoginAsync(), () => !IsBusy);
-            _cancelCommand = new Command(ExecuteCancel, () => !IsBusy);
+            _loginCommand = new Command(async () => await ExecuteLoginAsync(), () => !IsBusy);
         }
 
-        public string MobileNumber
+        public string Email
         {
-            get => _mobileNumber;
-            set => SetProperty(ref _mobileNumber, value);
+            get => _email;
+            set => SetProperty(ref _email, value);
         }
 
+        // Plaintext only in VM; never persisted
         public string Password
         {
             get => _password;
@@ -41,10 +42,7 @@ namespace MoneyManager.ViewModels
             set
             {
                 if (SetProperty(ref _isBusy, value))
-                {
-                    _submitCommand.ChangeCanExecute();
-                    _cancelCommand.ChangeCanExecute();
-                }
+                    _loginCommand.ChangeCanExecute();
             }
         }
 
@@ -54,8 +52,13 @@ namespace MoneyManager.ViewModels
             set => SetProperty(ref _errorMessage, value);
         }
 
-        public ICommand SubmitCommand => _submitCommand;
-        public ICommand CancelCommand => _cancelCommand;
+        public ICommand LoginCommand => _loginCommand;
+
+        // Raised when authentication succeeds
+        public event Action<OnboardingUser?>? LoginSucceeded;
+
+        // Raised when authentication requires password update
+        public event Action<OnboardingUser?>? RequirePasswordChange;
 
         async Task ExecuteLoginAsync()
         {
@@ -64,9 +67,9 @@ namespace MoneyManager.ViewModels
 
             ErrorMessage = string.Empty;
 
-            if (string.IsNullOrWhiteSpace(MobileNumber))
+            if (string.IsNullOrWhiteSpace(Email))
             {
-                ErrorMessage = "Mobile number is required.";
+                ErrorMessage = "Email is required.";
                 return;
             }
 
@@ -80,31 +83,51 @@ namespace MoneyManager.ViewModels
 
             try
             {
-                // Simulate an authentication call
-                await Task.Delay(800);
+                var user = await DatabaseService.GetUserByEmailAsync(Email.Trim());
+                if (user == null)
+                {
+                    ErrorMessage = "Invalid email or password.";
+                    return;
+                }
 
-                // Very basic validation: adjust to your backend rules
-                if (MobileNumber.Length < 7 || Password.Length < 4)
+                // decrypt stored password and compare
+                string decrypted;
+                try
                 {
-                    ErrorMessage = "Invalid credentials.";
+                    decrypted = await SecurityService.DecryptAsync(user.Password);
                 }
-                else
+                catch
                 {
-                    ErrorMessage = "Login successful.";
-                    // TODO: navigate or raise event on success
+                    ErrorMessage = "Invalid email or password.";
+                    return;
                 }
+
+                if (decrypted != Password)
+                {
+                    ErrorMessage = "Invalid email or password.";
+                    return;
+                }
+
+                // check for password expiry
+                if (DatabaseService.IsPasswordExpired(user, 30))
+                {
+                    RequirePasswordChange?.Invoke(user);
+                    return;
+                }
+
+                // Success
+                LoginSucceeded?.Invoke(user);
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Login failed: {ex.Message}";
             }
             finally
             {
                 IsBusy = false;
+                // clear plaintext password from VM
+                Password = string.Empty;
             }
-        }
-
-        void ExecuteCancel()
-        {
-            MobileNumber = string.Empty;
-            Password = string.Empty;
-            ErrorMessage = string.Empty;
         }
 
         protected bool SetProperty<T>(ref T backingStore, T value, [CallerMemberName] string? propertyName = null)
